@@ -1,0 +1,14 @@
+/* Exclusive rank decoration. Personal frames 0–15 are not changed. */
+.af-avatar[data-frame="16"]{
+ --af-x:23.4%;--af-y:24.7%;--af-side:53.4%;
+ --af-image:url('avatar-frame-president.webp');
+ --af-clip:polygon(10% 0,90% 0,100% 11%,100% 86%,91% 100%,9% 100%,0 86%,0 11%);
+ filter:drop-shadow(0 0 4px #e6b75080);
+}
+.af-avatar[data-frame="16"] .af-photo{height:47.7%;font-size:clamp(12px,4vw,25px)}
+.af-avatar[data-frame="16"] .af-photo img{object-fit:cover}
+.af-profile-photo:has(.af-avatar[data-frame="16"]){width:clamp(144px,43vw,185px)}
+#communityPanel .af-chat-slot:has(.af-avatar[data-frame="16"]){width:62px;flex-basis:62px}
+#profileButton.af-header-framed:has(.af-avatar[data-frame="16"]){width:56px;height:56px;z-index:2}
+.af-president-note{color:#ffe0a0;font-weight:700;font-size:13px;line-height:1.45;text-shadow:0 0 7px #c38a3355}
+@media(max-width:350px){#communityPanel .af-chat-slot:has(.af-avatar[data-frame="16"]){width:54px;flex-basis:54px}}
