@@ -38,3 +38,7 @@
 #socialDialog .founder-notice{border-color:#d8b15a;background:linear-gradient(135deg,#493718,#17253a 65%)}
 #socialDialog .founder-notice h3{color:#ffe2a0}
 #socialDialog .notice-full-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:#f5f4e8;font-size:14px}
+
+/* Private photo composer and viewer */
+#socialDialog .social-compose{display:flex;flex-direction:column;align-items:stretch}
+.direct-photo-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.direct-photo-tools button:last-child{margin-left:auto!important}.direct-photo-tools [hidden],.direct-photo-preview[hidden]{display:none!important}.direct-photo-preview{max-width:100%;max-height:150px;object-fit:contain;align-self:center;border-radius:8px;border:1px solid #7099b8}.social-photo-dialog{box-sizing:border-box;width:min(96vw,800px);max-width:96vw;max-height:94dvh;padding:8px;margin:auto;background:#061322;color:#eef8ff;border:1px solid #d5b875;border-radius:10px;text-align:center}.social-photo-dialog::backdrop{background:#000e}.social-photo-dialog img{display:block;width:100%;max-height:80dvh;object-fit:contain;margin:auto}.social-photo-dialog button{margin:8px auto 0}
