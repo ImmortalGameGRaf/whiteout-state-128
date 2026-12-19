@@ -1,9 +1,9 @@
 'use strict';
 (() => {
- const names=['Без рамки','Ледяная королевская','Императорская золотая','Сапфировая','Платиновая','Кристальная','Боевая стальная','Огненно-ледяная','Тёмно-королевская','Гербовая','Праздничная элитная','Ледяная роза','Рубиновая принцесса','Снежная лилия','Сапфировая королева','Жемчужная','Президент государства 128'];
+ const names=['Без рамки','Ледяная королевская','Императорская золотая','Сапфировая','Платиновая','Кристальная','Боевая стальная','Огненно-ледяная','Тёмно-королевская','Гербовая','Праздничная элитная','Ледяная роза','Рубиновая принцесса','Снежная лилия','Сапфировая королева','Жемчужная','Президент государства 128','Рубиновый владыка драконов'];
  const norm=n=>Number.isInteger(n)&&n>=0&&n<=15?n:0;
- const shown=n=>n===16?16:norm(n);
- const effective=a=>a?.president===true?16:norm(a?.avatar_frame);
+ const shown=n=>n===17?17:n===16?16:norm(n);
+ const effective=a=>a?.role==='creator'?17:a?.president===true?16:norm(a?.avatar_frame);
  function mount(parent,src,nick,frame){
   const box=el('div',undefined,parent);box.className='af-avatar';box.dataset.frame=String(shown(frame));
   const photo=el('div',undefined,box);photo.className='af-photo';
@@ -68,7 +68,7 @@
   const x=btn('×',top,()=>d.close());x.className='af-close';x.setAttribute('aria-label','Закрыть');
   const preview=el('div',undefined,d);preview.className='af-catalog-preview';
   const previewImage=el('div',undefined,preview);previewImage.className='af-preview-photo';
-  const selectedLabel=el('div','',preview);selectedLabel.className='af-selected-name';if(a.president){const note=el('p','Президентская рамка активна. Здесь можно изменить личную рамку, которая вернётся после президентства.',preview);note.className='af-president-note';}
+  const selectedLabel=el('div','',preview);selectedLabel.className='af-selected-name';if(a.role==='creator'){const note=el('p','Эксклюзивная рамка основателя активна. Выбранная личная рамка сохраняется отдельно.',preview);note.className='af-founder-note';}else if(a.president){const note=el('p','Президентская рамка активна. Здесь можно изменить личную рамку, которая вернётся после президентства.',preview);note.className='af-president-note';}
   const tabs=el('div',undefined,d);tabs.className='af-tabs';
   const scroll=el('div',undefined,d);scroll.className='af-catalog-scroll';
   const grid=el('div',undefined,scroll);grid.className='af-catalog-grid';
@@ -97,7 +97,7 @@
    try{
     await request(t,'frame_set',{frame});
     if(account!==a||token!==t)return;
-    revision++;a.avatar_frame=frame;paintHeader();paint();d.close();notice(a.president?'Личная рамка сохранена. Она вернётся после президентства.':frame?'Рамка сохранена':'Рамка снята');
+    revision++;a.avatar_frame=frame;paintHeader();paint();d.close();notice(a.role==='creator'?'Личная рамка сохранена. Рамка основателя остаётся активной.':a.president?'Личная рамка сохранена. Она вернётся после президентства.':frame?'Рамка сохранена':'Рамка снята');
    }catch(e){if(d.open){status.textContent=e.message;status.classList.add('error')}}finally{saving=false;if(d.open)updateSelection()}
   }
   d.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
@@ -114,7 +114,7 @@
   const image=el('div',undefined,section);image.className='af-profile-photo';
   const label=el('div','',section);label.className='af-profile-name';
   const status=el('div','',section);status.className='af-profile-status';status.setAttribute('role','status');
-  function paint(){if(!section.isConnected||account!==a||token!==t)return;image.replaceChildren();mount(image,a.avatar,a.nick,effective(a));label.textContent=names[effective(a)];label.classList.toggle('af-president-note',a.president===true);}
+  function paint(){if(!section.isConnected||account!==a||token!==t)return;image.replaceChildren();mount(image,a.avatar,a.nick,effective(a));label.textContent=names[effective(a)];label.classList.toggle('af-president-note',a.president===true&&a.role!=='creator');label.classList.toggle('af-founder-note',a.role==='creator');}
   const button=btn('✦ Выбрать рамку',section,async()=>{
    if(button.disabled)return;button.disabled=true;status.textContent='Загрузка…';
    try{await getFrame(true);if(section.isConnected&&account===a&&token===t){paint();status.textContent='';catalog(a,t,paint)}}catch(e){if(section.isConnected)status.textContent=e.message}finally{button.disabled=false}

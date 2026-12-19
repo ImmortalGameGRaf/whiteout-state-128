@@ -1,0 +1,8 @@
+/* Exclusive founder frame. Not a selectable personal frame. */
+.af-avatar[data-frame="17"]{--af-x:19%;--af-y:21%;--af-side:62%;--af-image:url('avatar-frame-founder.webp');--af-clip:polygon(5% 13%,15% 3%,32% 1%,45% 4%,50% 10%,55% 4%,68% 1%,85% 3%,95% 13%,100% 20%,100% 77%,94% 91%,81% 94%,65% 94%,50% 80%,35% 94%,19% 94%,6% 91%,0 77%,0 20%);filter:drop-shadow(0 0 5px #ff263c85)}
+.af-avatar[data-frame="17"] .af-photo{height:57%;font-size:clamp(12px,4vw,27px)}
+.af-profile-photo:has(.af-avatar[data-frame="17"]){width:clamp(150px,45vw,190px)}
+#communityPanel .af-chat-slot:has(.af-avatar[data-frame="17"]){width:62px;flex-basis:62px}
+#profileButton.af-header-framed:has(.af-avatar[data-frame="17"]){width:56px;height:56px;z-index:2}
+.af-founder-note{color:#ffd090;font-weight:700;font-size:13px;text-shadow:0 0 7px #db233f88}
+@media(max-width:350px){#communityPanel .af-chat-slot:has(.af-avatar[data-frame="17"]){width:54px;flex-basis:54px}}
