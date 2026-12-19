@@ -1,0 +1,8 @@
+/* Reuse the installed exclusive frame. Preserve the existing royal panel when vacant. */
+#presidentPortrait[hidden]{display:none!important}
+.royal:has(#presidentPortrait:not([hidden])){aspect-ratio:auto;min-height:clamp(290px,72vw,470px);padding-top:17%;padding-bottom:13%;}
+#presidentPortrait{display:block;width:clamp(112px,32vw,190px);flex:none;margin:3px auto 0;isolation:isolate;filter:drop-shadow(0 0 8px #f0bf5555)}
+#presidentPortrait .af-avatar{width:100%;height:auto;aspect-ratio:1}
+#presidentPortrait .af-photo{font-size:clamp(24px,7vw,42px)}
+#presidentPortrait .af-photo img{width:100%;height:100%;object-fit:cover}
+.royal:has(#presidentPortrait:not([hidden])) #president{margin:2px 0 4px;}
