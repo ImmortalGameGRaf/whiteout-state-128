@@ -17,3 +17,24 @@
 #socialDialog .social-directory-nick{display:block;text-align:left;padding:3px 0;margin:0;min-height:26px;background:none;border:0;box-shadow:none;color:#e5f5ff;font-size:15px;text-decoration:underline;text-underline-offset:3px;white-space:normal;overflow-wrap:anywhere}
 .social-directory-pages{justify-content:center}.social-directory-pages span{color:#e5d6ab;font-size:13px}
 #socialDialog .social-invite{border-color:#e4c47d;color:#fff4d8;background:linear-gradient(#85602a,#3a260f);box-shadow:inset 0 0 0 2px #936d38}
+
+/* Founder announcements, one-pass ticker and personal notification clearing */
+#founderTicker[hidden]{display:none!important}
+#founderTicker{display:flex;align-items:center;gap:7px;min-width:0;width:100%;height:30px;margin:6px 0 8px;padding:2px 6px;box-sizing:border-box;border:1px solid #a47725;border-radius:5px;background:linear-gradient(180deg,#fff1ad 0%,#eac66b 34%,#c99735 70%,#f4d781 100%);box-shadow:inset 0 0 0 1px #fff1ad88,0 1px 5px #0008;color:#2c1b07;overflow:hidden}
+.founder-ticker-icon{flex:none;font-size:19px;line-height:1;text-shadow:0 1px #ffefb0}
+.founder-ticker-lane{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:23px}
+.founder-ticker-text{display:inline-block;font:700 13px/23px system-ui,sans-serif;color:#291a08;text-shadow:none;white-space:nowrap;will-change:transform}
+#founderTicker .founder-ticker-read{flex:none;width:auto;height:23px;min-height:0;padding:1px 5px;margin:0;font:700 10px/1 system-ui,sans-serif;border:1px solid #82591d;border-radius:3px;background:#fff0b0;color:#30200c;box-shadow:none}
+#founderTicker.founder-static .founder-ticker-text{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;transform:none!important}
+#founderNoticeEditor{display:block;margin:12px 0;padding:12px;background:linear-gradient(145deg,#172e47,#09172a);border:1px solid #d5b66e;border-radius:8px;box-shadow:inset 0 0 10px #d5b66e22}
+#founderNoticeEditor h3{margin:0 0 8px;color:#ffe1a0;font-size:17px}
+#founderNoticeEditor textarea{box-sizing:border-box;width:100%;min-height:100px;padding:8px;resize:vertical;font:16px/1.4 system-ui,sans-serif;color:#f0f8ff;background:#061727;border:1px solid #bca26a;border-radius:6px}
+#founderNoticeEditor .notice-counter{display:block;text-align:right;font-size:12px;color:#e8c984;letter-spacing:0;margin:3px 0}
+#founderNoticeEditor .notice-publish-status{margin:4px 0;font-size:12px;color:#ffe4a0;overflow-wrap:anywhere}
+#socialDialog .notice-tools{padding:5px;border:1px solid #6f8aa2;border-radius:7px;background:#091b2b}
+#socialDialog .notice-tools button{font-size:11px;padding:6px 7px;min-height:30px;flex:1 1 43%}
+#socialDialog .notice-select{display:flex;justify-content:flex-end;align-items:center;gap:5px;color:#b8cddd;font-size:11px;margin:0 0 7px;letter-spacing:0}
+#socialDialog .notice-select input{margin:0;accent-color:#e9c776}
+#socialDialog .founder-notice{border-color:#d8b15a;background:linear-gradient(135deg,#493718,#17253a 65%)}
+#socialDialog .founder-notice h3{color:#ffe2a0}
+#socialDialog .notice-full-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:#f5f4e8;font-size:14px}

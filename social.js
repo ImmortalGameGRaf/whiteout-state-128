@@ -9,6 +9,7 @@
   try{const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/state128_'+name,{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:JSON.stringify({session_token:session,action,args}),cache:'no-store',signal:ctrl.signal});let j;try{j=await r.json()}catch{throw Error('Ошибка сервера '+r.status)}if(!r.ok){const e=Error(j.code==='P0001'?j.message:'Ошибка сервера '+r.status);e.expired=j.code==='P0001'&&/Сессия истекла|Войдите в профиль/.test(j.message);throw e;}return j;}finally{clearTimeout(timer)}
  }
  const call=(action,args={},session=token)=>request('social',action,args,session);
+ const noticeCall=(action,args={},session=token)=>request('notice',action,args,session);
  const community=(action,args={})=>request('community',action,args);
  const playersCall=(action,args={})=>request('players',action,args);
  const dialog=el('dialog',undefined,document.body);dialog.id='socialDialog';dialog.setAttribute('aria-labelledby','socialTitle');
@@ -34,15 +35,15 @@
  new MutationObserver(markStructured).observe($('entries'),{childList:true,subtree:true});
  const priorProfile=profile;profile=function(p){priorProfile(p);if(account){const h=p.querySelector('h3');if(h?.textContent===account.nick)link(h,account.nick);}};
  function loginNeeded(){if(dialog.open)dialog.close();open('profile');}
- function clearUI(){summary=null;lastCount=null;badge.hidden=true;menuLabel.textContent='Личные сообщения';toast.hidden=true;if(dialog.open)dialog.close();}
+ function clearUI(){stopTicker();summary=null;lastCount=null;badge.hidden=true;menuLabel.textContent='Личные сообщения';toast.hidden=true;if(dialog.open)dialog.close();}
  function expired(t){if(token!==t)return;putSaved('');account=null;token='';admin=false;clearUI();render();notice('Сессия истекла. Войдите снова.');}
  const priorHeader=updateProfileButton;
  updateProfileButton=function(){priorHeader();if(account&&isToken(token)){if(lastToken!==token){lastToken=token;lastCount=null;summary=null;void poll();}putSaved(token);}else if(lastToken){lastToken='';putSaved('');clearUI();}};
  async function resume(){if(resuming||account||token||!online)return;const t=getSaved();if(!isToken(t)){if(t)putSaved('');return;}resuming=true;try{const a=await call('self',{},t);if(account||token||getSaved()!==t)return;if(!a||!a.nick||!['creator','admin','player'].includes(a.role))throw Error('Сессия недействительна');account={...a,token:t};token=t;admin=['creator','admin'].includes(a.role);render();notice('Вход восстановлен');}catch(e){if(!account&&!token&&getSaved()===t&&e.expired){putSaved('');notice('Сессия истекла. Войдите снова.');}}finally{resuming=false;}}
  window.addEventListener('pagehide',()=>{if(account&&isToken(token))putSaved(token)});
- function countOf(s){return Number(s?.unread||0)+Number(s?.events||0)+Number(s?.requests||0)}
- async function refreshSummary(){if(!account||!token)return;const t=token;const s=await call('summary');if(t!==token)return;const count=countOf(s);summary=s;badge.textContent=count>99?'99+':String(count);badge.hidden=!count;bell.setAttribute('aria-label',`Уведомления: ${count}`);menuLabel.textContent='Личные сообщения'+(s.unread?` (${s.unread})`:'');if(lastCount!==null&&count>lastCount&&!document.hidden&&!dialog.open){toast.textContent=`Новые уведомления · ${count}`;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true},5500);}lastCount=count;}
- async function poll(){if(polling||document.hidden)return;polling=true;const t=token;try{if(!account||!t){await resume();return;}await refreshSummary();if(dialog.open&&mode==='thread')await refreshThread();}catch(e){if(e.expired&&t)expired(t);}finally{polling=false;}}
+ function countOf(s){return Number(s?.bell_count||0)}
+ async function refreshSummary(){if(!account||!token)return;const t=token;const s=await noticeCall('summary');if(t!==token)return;const count=countOf(s);summary=s;badge.textContent=count>99?'99+':String(count);badge.hidden=!count;bell.setAttribute('aria-label',`Уведомления: ${count}`);menuLabel.textContent='Личные сообщения'+(s.unread?` (${s.unread})`:'');if(lastCount!==null&&count>lastCount&&!document.hidden&&!dialog.open){toast.textContent=`Новые уведомления · ${count}`;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true},5500);}lastCount=count;}
+ async function poll(){if(polling||document.hidden)return;polling=true;const t=token;try{if(!account||!t){await resume();return;}await refreshSummary();await tickerPoll();if(dialog.open&&mode==='thread')await refreshThread();}catch(e){if(e.expired&&t)expired(t);}finally{polling=false;}}
  function alive(g,t){return g===generation&&t===token&&dialog.open;}
  function fail(e,g,t){if(e.expired){expired(t);return;}if(alive(g,t))setStatus(e.message,true);}
  dialog.addEventListener('close',()=>{generation++;mode='';peer='';threadState=null;body.replaceChildren();setStatus();});
@@ -50,9 +51,28 @@
  function timeLine(parent,v){const n=el('small',date(v),parent);n.className='social-time';return n;}
  function frame(parent,m){const box=el('div',undefined,parent);box.className='social-avatar';if(window.State128Frames)window.State128Frames.mount(box,m.avatar,m.nick,m.creator||m.role==='creator'?17:m.president?16:m.avatar_frame);else el('span',m.nick?.[0]||'♙',box);return box;}
  async function player(g,t,nick){const m=await call('profile',{nick});if(!alive(g,t))return;const c=card();c.classList.add('social-profile');frame(c,m);el('h3',(m.tag?'['+m.tag+'] ':'')+m.nick,c);el('p',({creator:'Основатель сайта',admin:'Администратор',player:'Игрок'})[m.role]||'Игрок',c);if(m.president)el('p','Президент государства 128',c);if(m.rank)el('p',`R${m.rank} · ${m.name||m.tag}`,c);else el('p','Без альянса',c);if(m.nap)el('p','Участник NAP',c);if(m.nick===account.nick){btn('Мой профиль',c,()=>{dialog.close();open('profile')});return;}const r=row(c);if(!m.rank&&!m.blocked){const slot=el('div',undefined,c);void inviteControl(slot,m,g,t);}const b=btn('Написать сообщение',r,()=>show('thread',m.nick));b.disabled=m.blocked===true;if(!m.can_message&&!m.blocked)el('p','У игрока могут быть ограничения на новые сообщения.',c);btn(m.blocked_by_me?'Разблокировать':'Заблокировать',r,async()=>{if(!m.blocked_by_me&&!confirm('Заблокировать игрока '+m.nick+'?'))return;try{await call(m.blocked_by_me?'unblock':'block',{nick:m.nick});if(alive(g,t)){show('profile',m.nick);void refreshSummary();}}catch(e){fail(e,g,t)}});btn('К диалогам',body,()=>show('dialogs'));btn('К списку игроков',body,()=>show('players'));}
- async function notifications(g,t){const r=row();btn('Обновить',r,()=>show('notifications'));btn('Личные сообщения',r,()=>show('dialogs'));const [requests,events,dialogsList]=await Promise.all([call('requests'),call('events'),call('dialogs')]);if(!alive(g,t))return;for(const m of requests){const c=card();el('h3',m.kind==='invite'?'Приглашение в альянс':'Заявка на вступление',c);el('p',`[${m.tag}] ${m.name}`,c);link(el('strong',m.kind==='invite'?m.sender:m.nick,c),m.kind==='invite'?m.sender:m.nick);timeLine(c,m.created_at);const a=row(c);for(const [accept,label] of [[true,'Принять'],[false,'Отклонить']])btn(label,a,async()=>{if(a.dataset.busy)return;a.dataset.busy='1';try{await community('respond',{alliance_id:m.alliance_id,nick:m.nick,kind:m.kind,accept});if(alive(g,t)){show('notifications');void refreshSummary();}}catch(e){fail(e,g,t)}finally{delete a.dataset.busy}});}
- for(const m of dialogsList.filter(m=>Number(m.unread)>0)){const c=card();link(el('strong',m.peer,c),m.peer);el('p',`Новых сообщений: ${m.unread}`,c);btn('Открыть диалог',c,()=>show('thread',m.peer));}
- for(const e of events){const c=card();if(!e.read_at)c.classList.add('social-new');el('p',e.label,c);timeLine(c,e.created_at);}if(!requests.length&&!events.length&&!dialogsList.some(m=>Number(m.unread)>0))el('p','Нет уведомлений.',body);if(events.some(e=>!e.read_at)&&!document.hidden){await call('events_read',{through:Math.max(...events.map(e=>Number(e.id)))});if(alive(g,t))await refreshSummary();}}
+ async function notifications(g,t){
+  const r=row();btn('Обновить',r,()=>show('notifications'));btn('Личные сообщения',r,()=>show('dialogs'));
+  const tools=row();tools.classList.add('notice-tools');const selected=[];
+  const choose=btn('Выбрать все',tools,()=>{for(const x of selected)x.check.checked=true;sync();});
+  const unchoose=btn('Снять выделение',tools,()=>{for(const x of selected)x.check.checked=false;sync();});
+  const remove=btn('Очистить выбранные',tools,()=>clear(false));const all=btn('Очистить все',tools,()=>clear(true));
+  const counter=el('small','',body);counter.className='social-time';
+  choose.disabled=unchoose.disabled=remove.disabled=all.disabled=true;
+  let busy=false,total=0;
+  function sync(){const n=selected.filter(x=>x.check.checked).length;counter.textContent=`Выбрано: ${n} из ${selected.length}`+(total>selected.length?` · Всего уведомлений: ${total}`:'');choose.disabled=busy||!selected.length||n===selected.length;unchoose.disabled=remove.disabled=busy||!n;all.disabled=busy||!total;for(const x of selected)x.check.disabled=busy;}
+  function item(ref){const c=card();const l=el('label',undefined,c);l.className='notice-select';const check=el('input',undefined,l);check.type='checkbox';el('span','Выбрать уведомление',l);check.onchange=sync;selected.push({check,ref});return c;}
+  async function clear(everything){if(busy||!alive(g,t))return;const items=selected.filter(x=>x.check.checked).map(x=>x.ref);if(!everything&&!items.length)return;if(!confirm(everything?'Очистить все уведомления? Переписка и заявки сохранятся.':'Очистить выбранные уведомления?'))return;busy=true;sync();try{await noticeCall(everything?'clear_all':'clear',everything?{}:{items},t);if(t===token&&(everything||items.some(x=>x.kind==='announcement'&&String(x.id)===String(tickerState?.id))))stopTicker();if(alive(g,t)){show('notifications');void refreshSummary().catch(()=>{});}}catch(e){fail(e,g,t)}finally{busy=false;if(alive(g,t))sync();}}
+  const data=await noticeCall('inbox',{},t);if(!alive(g,t))return;
+  total=Number(data.total_cards)||0;
+  for(const a of data.announcements){const c=item({kind:'announcement',id:a.id});c.classList.add('founder-notice');if(!a.read_at)c.classList.add('social-new');el('h3','♛ Объявление основателя',c);link(el('strong',a.author,c),a.author);el('p',a.body,c).className='notice-full-text';timeLine(c,a.created_at);}
+  for(const m of data.requests){const c=item({kind:'request',key:m.notice_key});el('h3',m.kind==='invite'?'Приглашение в альянс':'Заявка на вступление',c);el('p',`[${m.tag}] ${m.name}`,c);link(el('strong',m.kind==='invite'?m.sender:m.nick,c),m.kind==='invite'?m.sender:m.nick);timeLine(c,m.created_at);const a=row(c);for(const [accept,label] of [[true,'Принять'],[false,'Отклонить']])btn(label,a,async()=>{if(a.dataset.busy)return;a.dataset.busy='1';try{await community('respond',{alliance_id:m.alliance_id,nick:m.nick,kind:m.kind,accept});if(alive(g,t)){show('notifications');void refreshSummary().catch(()=>{});}}catch(e){fail(e,g,t)}finally{delete a.dataset.busy}});}
+  for(const m of data.direct){const c=item({kind:'direct',peer:m.peer,through:m.last_id});link(el('strong',m.peer,c),m.peer);el('p',`Новых сообщений: ${m.unread}`,c);btn('Открыть диалог',c,()=>show('thread',m.peer));}
+  for(const e of data.events){const c=item({kind:'event',id:e.id});if(!e.read_at)c.classList.add('social-new');el('p',e.label,c);timeLine(c,e.created_at);}
+  if(!selected.length)el('p','Нет уведомлений.',body);sync();
+  const read=[...data.events.filter(e=>!e.read_at).map(e=>({kind:'event',id:e.id})),...data.announcements.filter(e=>!e.read_at).map(e=>({kind:'announcement',id:e.id}))];
+  if(read.length&&!document.hidden){await noticeCall('mark_read',{items:read},t);if(alive(g,t))await refreshSummary();}
+ }
  async function dialogs(g,t){const r=row();btn('Обновить',r,()=>show('dialogs'));btn('Уведомления',r,()=>show('notifications'));if(account.role==='creator')btn('Жалобы',r,()=>show('reports'));const pref=card();const l=el('label',undefined,pref);const check=el('input',undefined,l);check.type='checkbox';el('span','Разрешить новые сообщения от игроков вне моего альянса',l);check.disabled=true;const s=await call('summary');if(!alive(g,t))return;check.checked=s.allow_outside===true;check.disabled=false;check.onchange=async()=>{check.disabled=true;try{await call('preferences',{allow_outside:check.checked});setStatus('Настройка сохранена');}catch(e){check.checked=!check.checked;fail(e,g,t)}finally{check.disabled=false}};
  const f=el('form',undefined,body);f.className='social-search';const q=el('input',undefined,f);q.placeholder='Поиск игрока по нику';q.minLength=2;q.maxLength=24;q.required=true;q.setAttribute('aria-label','Поиск игрока');el('button','Найти',f).type='submit';const found=el('div',undefined,body);f.onsubmit=async e=>{e.preventDefault();try{const rows=await call('search',{q:q.value});if(!alive(g,t))return;found.replaceChildren();if(!rows.length)el('p','Игроки не найдены.',found);for(const m of rows){const c=card(found);link(el('strong',(m.tag?'['+m.tag+'] ':'')+m.nick,c),m.nick);btn('Написать',c,()=>show('thread',m.nick));}}catch(err){fail(err,g,t)}};
  el('h3','Диалоги',body);const rows=await call('dialogs');if(!alive(g,t))return;if(!rows.length)el('p','Пока нет переписки.',body);for(const m of rows){const c=card();link(el('strong',m.peer,c),m.peer);timeLine(c,m.updated);btn('Открыть'+(Number(m.unread)?` (${m.unread})`:''),c,()=>show('thread',m.peer));}}
@@ -109,5 +129,37 @@
   await load(directoryPage);
  }
 
+ const strip=el('div');strip.id='founderTicker';strip.hidden=true;strip.setAttribute('aria-label','Объявление основателя');$('notice').after(strip);
+ const stripIcon=el('span','♛',strip);stripIcon.className='founder-ticker-icon';stripIcon.setAttribute('aria-hidden','true');
+ const lane=el('div',undefined,strip);lane.className='founder-ticker-lane';
+ const moving=el('span','',lane);moving.className='founder-ticker-text';
+ const readButton=btn('Читать',strip,()=>{const st=tickerState;if(st)void finishTicker(st);show('notifications');});readButton.className='founder-ticker-read';readButton.setAttribute('aria-label','Открыть полный текст объявления');
+ let tickerState=null,tickerLoading=false;
+ function stopTicker(){const st=tickerState;tickerState=null;if(st?.animation){st.animation.onfinish=null;st.animation.cancel();}if(st?.timer)clearTimeout(st.timer);strip.hidden=true;moving.textContent='';}
+ function tickerVisible(){return !document.hidden&&!document.querySelector('dialog[open]');}
+ async function finishTicker(st){if(tickerState!==st||st.t!==token||st.marking)return;st.finished=true;st.marking=true;strip.hidden=true;try{await noticeCall('finish',{id:st.id},st.t);if(tickerState===st){stopTicker();void refreshSummary().catch(()=>{});void tickerPoll();}}catch(e){if(e.expired)expired(st.t);}finally{st.marking=false;}}
+ async function tickerPoll(){
+  if(tickerState&&tickerState.t!==token)stopTicker();
+  if(!account||!token){stopTicker();return;}
+  if(tickerState){if(tickerState.finished)await finishTicker(tickerState);return;}
+  if(tickerLoading||!tickerVisible())return;tickerLoading=true;const t=token;
+  try{const a=await noticeCall('next',{},t);if(t!==token||!account||tickerState||!a||!tickerVisible())return;
+   const st={t,id:a.id,animation:null,timer:null,finished:false,marking:false};tickerState=st;
+   moving.textContent=`${a.author}: ${a.body.replace(/\s+/g,' ')}`;strip.hidden=false;
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!moving.animate){strip.classList.add('founder-static');st.timer=setTimeout(()=>void finishTicker(st),12000);return;}
+   strip.classList.remove('founder-static');const w=lane.clientWidth+8,end=-(moving.scrollWidth+8),duration=Math.max(5000,((w-end)/50)*1000);
+   st.animation=moving.animate([{transform:`translateX(${w}px)`},{transform:`translateX(${end}px)`}],{duration,iterations:1,easing:'linear',fill:'forwards'});
+   st.animation.onfinish=()=>void finishTicker(st);
+  }catch(e){if(e.expired)expired(t);}finally{tickerLoading=false;}
+ }
+ setInterval(()=>{const st=tickerState;if(st&&st.t!==token){stopTicker();return;}if(st?.animation&&!st.finished){if(tickerVisible()&&st.animation.playState==='paused')st.animation.play();else if(!tickerVisible()&&st.animation.playState==='running')st.animation.pause();}},350);
+ const prevRender=render;
+ render=function(){prevRender();if(current!=='admin'||account?.role!=='creator')return;const root=$('entries');if(!root||root.querySelector('#founderNoticeEditor'))return;
+  const box=el('section',undefined,root);box.id='founderNoticeEditor';el('h3','♛ Объявление основателя',box);
+  const form=el('form',undefined,box);const input=el('textarea',undefined,form);input.required=true;input.maxLength=2000;input.rows=4;input.placeholder='Текст бегущей строки…';input.setAttribute('aria-label','Объявление основателя');
+  const counter=el('small','0 / 2000',form);counter.className='notice-counter';input.oninput=()=>{counter.textContent=`${input.value.length} / 2000`;};
+  const publish=el('button','Опубликовать объявление',form);publish.type='submit';const hint=el('p','',form);hint.className='notice-publish-status';hint.setAttribute('role','status');
+  form.onsubmit=async e=>{e.preventDefault();const msg=input.value.trim(),t=token;if(publish.disabled||!msg||msg.length>2000||!confirm('Опубликовать объявление для всех зарегистрированных игроков?'))return;publish.disabled=true;hint.textContent='Публикация…';try{await noticeCall('publish',{body:msg},t);if(t!==token)return;input.value='';counter.textContent='0 / 2000';hint.textContent='Объявление опубликовано';void refreshSummary().catch(()=>{});void tickerPoll();}catch(err){if(t===token)hint.textContent=err.message;}finally{publish.disabled=false;}};
+ };
  markStructured();updateProfileButton();void resume();setInterval(poll,12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void poll()});
 })();
