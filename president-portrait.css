@@ -1,8 +1,34 @@
-/* Reuse the installed exclusive frame. Preserve the existing royal panel when vacant. */
+/* President portrait: preserve the royal artwork and keep content inside its opening. */
 #presidentPortrait[hidden]{display:none!important}
-.royal:has(#presidentPortrait:not([hidden])){aspect-ratio:auto;min-height:clamp(290px,72vw,470px);padding-top:17%;padding-bottom:13%;}
-#presidentPortrait{display:block;width:clamp(112px,32vw,190px);flex:none;margin:3px auto 0;isolation:isolate;filter:drop-shadow(0 0 8px #f0bf5555)}
+.royal:has(#presidentPortrait:not([hidden])){
+  width:calc(100% + 12px);
+  max-width:none;
+  margin:12px -6px 22px;
+  aspect-ratio:auto;
+  min-height:clamp(440px,125vw,660px);
+  padding:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto auto auto;
+  align-content:center;
+  justify-items:center;
+  gap:4px;
+  padding-block:clamp(100px,29vw,150px) clamp(96px,27vw,140px);
+  padding-inline:17%;
+  background-size:100% 100%;
+}
+.royal:has(#presidentPortrait:not([hidden])) > small{
+  font-size:clamp(11px,3.2vw,21px);
+  line-height:1.2;
+  text-align:center;
+  max-width:100%;
+  margin:0 0 2px;
+}
+#presidentPortrait{display:block;width:clamp(112px,32vw,190px);flex:none;margin:0 auto;isolation:isolate;filter:drop-shadow(0 0 8px #f0bf5555)}
 #presidentPortrait .af-avatar{width:100%;height:auto;aspect-ratio:1}
 #presidentPortrait .af-photo{font-size:clamp(24px,7vw,42px)}
 #presidentPortrait .af-photo img{width:100%;height:100%;object-fit:cover}
-.royal:has(#presidentPortrait:not([hidden])) #president{margin:2px 0 4px;}
+.royal:has(#presidentPortrait:not([hidden])) #president{margin:2px 0 4px;line-height:1.12;text-align:center;max-width:100%}
+.royal:has(#presidentPortrait:not([hidden])) > hr{width:100%;margin:4px 0;}
+.royal:has(#presidentPortrait:not([hidden])) > h2:not(#president){margin:0;line-height:1.2;}
+.royal:has(#presidentPortrait:not([hidden])) #nap{margin:0;text-align:center;line-height:1.25;max-width:100%;overflow-wrap:anywhere;}
