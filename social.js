@@ -10,6 +10,7 @@
  }
  const call=(action,args={},session=token)=>request('social',action,args,session);
  const community=(action,args={})=>request('community',action,args);
+ const playersCall=(action,args={})=>request('players',action,args);
  const dialog=el('dialog',undefined,document.body);dialog.id='socialDialog';dialog.setAttribute('aria-labelledby','socialTitle');
  const header=el('div',undefined,dialog);header.className='social-head';const heading=el('h2','',header);heading.id='socialTitle';const close=btn('×',header,()=>dialog.close());close.className='social-close';close.setAttribute('aria-label','Закрыть');
  const status=el('div','',dialog);status.className='social-status';status.setAttribute('role','status');const body=el('div',undefined,dialog);body.className='social-body';
@@ -18,6 +19,8 @@
  bell.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="bellGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff5c7"/><stop offset=".35" stop-color="#ffd675"/><stop offset=".65" stop-color="#a96b17"/><stop offset="1" stop-color="#ffe2a0"/></linearGradient></defs><path d="M24 3c-3 0-5 2-5 5v1C9 11 9 23 8 29l-4 5c-1 2 0 4 3 4h34c3 0 4-2 3-4l-4-5c-1-6-1-18-11-20V8c0-3-2-5-5-5Z" fill="url(#bellGold)" stroke="#805016" stroke-width="1.5"/><path d="M19 40h10c0 3-2 5-5 5s-5-2-5-5Z" fill="#ffd379" stroke="#8c561b"/><path d="M13 25c0-8 3-12 8-14" fill="none" stroke="#fff2bd" stroke-width="2.5" stroke-linecap="round"/></svg>';
  const badge=el('span','',bell);badge.className='social-badge';badge.hidden=true;
  const menuButton=btn('', $('menu'),()=>show('dialogs'));el('span','✉',menuButton);const menuLabel=el('span','Личные сообщения',menuButton);el('span','›',menuButton);
+ const playersButton=btn('', $('menu'),()=>show('players'));el('span','♟',playersButton);el('span','Игроки',playersButton);el('span','›',playersButton);
+ let directoryQuery='',directoryPage=0;
  let mode='',peer='',generation=0,summary=null,lastToken='',lastCount=null,resuming=false,polling=false,threadState=null;
  function setStatus(s='',error=false){status.textContent=s;status.classList.toggle('error',error)}
  function card(parent=body){const c=el('div',undefined,parent);c.className='social-card';return c}
@@ -43,10 +46,10 @@
  function alive(g,t){return g===generation&&t===token&&dialog.open;}
  function fail(e,g,t){if(e.expired){expired(t);return;}if(alive(g,t))setStatus(e.message,true);}
  dialog.addEventListener('close',()=>{generation++;mode='';peer='';threadState=null;body.replaceChildren();setStatus();});
- function show(which,nick=''){if(!account||!token){loginNeeded();return;}if(which==='profile'&&(!nick.trim()||/^(Не назначен|—)$/i.test(nick.trim())))return;const g=++generation,t=token;mode=which;peer=nick;threadState=null;body.replaceChildren();setStatus();heading.textContent=({notifications:'Уведомления',dialogs:'Личные сообщения',profile:'Профиль игрока',thread:'Личный чат',reports:'Жалобы на личные сообщения'})[which];if(!dialog.open)dialog.showModal();toast.hidden=true;const fn={notifications:notifications,dialogs:dialogs,profile:player,thread:thread,reports:reports}[which];Promise.resolve(fn(g,t,nick)).catch(e=>fail(e,g,t));}
+ function show(which,nick=''){if(!account||!token){loginNeeded();return;}if(which==='profile'&&(!nick.trim()||/^(Не назначен|—)$/i.test(nick.trim())))return;const g=++generation,t=token;mode=which;peer=nick;threadState=null;body.replaceChildren();setStatus();heading.textContent=({notifications:'Уведомления',dialogs:'Личные сообщения',profile:'Профиль игрока',thread:'Личный чат',reports:'Жалобы на личные сообщения',players:'Игроки'})[which];if(!dialog.open)dialog.showModal();toast.hidden=true;const fn={notifications:notifications,dialogs:dialogs,profile:player,thread:thread,reports:reports,players:playersDirectory}[which];Promise.resolve(fn(g,t,nick)).catch(e=>fail(e,g,t));}
  function timeLine(parent,v){const n=el('small',date(v),parent);n.className='social-time';return n;}
  function frame(parent,m){const box=el('div',undefined,parent);box.className='social-avatar';if(window.State128Frames)window.State128Frames.mount(box,m.avatar,m.nick,m.creator||m.role==='creator'?17:m.president?16:m.avatar_frame);else el('span',m.nick?.[0]||'♙',box);return box;}
- async function player(g,t,nick){const m=await call('profile',{nick});if(!alive(g,t))return;const c=card();c.classList.add('social-profile');frame(c,m);el('h3',(m.tag?'['+m.tag+'] ':'')+m.nick,c);el('p',({creator:'Основатель сайта',admin:'Администратор',player:'Игрок'})[m.role]||'Игрок',c);if(m.president)el('p','Президент государства 128',c);if(m.rank)el('p',`R${m.rank} · ${m.name||m.tag}`,c);else el('p','Без альянса',c);if(m.nap)el('p','Участник NAP',c);if(m.nick===account.nick){btn('Мой профиль',c,()=>{dialog.close();open('profile')});return;}const r=row(c);const b=btn('Написать сообщение',r,()=>show('thread',m.nick));b.disabled=m.blocked===true;if(!m.can_message&&!m.blocked)el('p','У игрока могут быть ограничения на новые сообщения.',c);btn(m.blocked_by_me?'Разблокировать':'Заблокировать',r,async()=>{if(!m.blocked_by_me&&!confirm('Заблокировать игрока '+m.nick+'?'))return;try{await call(m.blocked_by_me?'unblock':'block',{nick:m.nick});if(alive(g,t)){show('profile',m.nick);void refreshSummary();}}catch(e){fail(e,g,t)}});btn('К диалогам',body,()=>show('dialogs'));}
+ async function player(g,t,nick){const m=await call('profile',{nick});if(!alive(g,t))return;const c=card();c.classList.add('social-profile');frame(c,m);el('h3',(m.tag?'['+m.tag+'] ':'')+m.nick,c);el('p',({creator:'Основатель сайта',admin:'Администратор',player:'Игрок'})[m.role]||'Игрок',c);if(m.president)el('p','Президент государства 128',c);if(m.rank)el('p',`R${m.rank} · ${m.name||m.tag}`,c);else el('p','Без альянса',c);if(m.nap)el('p','Участник NAP',c);if(m.nick===account.nick){btn('Мой профиль',c,()=>{dialog.close();open('profile')});return;}const r=row(c);if(!m.rank&&!m.blocked){const slot=el('div',undefined,c);void inviteControl(slot,m,g,t);}const b=btn('Написать сообщение',r,()=>show('thread',m.nick));b.disabled=m.blocked===true;if(!m.can_message&&!m.blocked)el('p','У игрока могут быть ограничения на новые сообщения.',c);btn(m.blocked_by_me?'Разблокировать':'Заблокировать',r,async()=>{if(!m.blocked_by_me&&!confirm('Заблокировать игрока '+m.nick+'?'))return;try{await call(m.blocked_by_me?'unblock':'block',{nick:m.nick});if(alive(g,t)){show('profile',m.nick);void refreshSummary();}}catch(e){fail(e,g,t)}});btn('К диалогам',body,()=>show('dialogs'));btn('К списку игроков',body,()=>show('players'));}
  async function notifications(g,t){const r=row();btn('Обновить',r,()=>show('notifications'));btn('Личные сообщения',r,()=>show('dialogs'));const [requests,events,dialogsList]=await Promise.all([call('requests'),call('events'),call('dialogs')]);if(!alive(g,t))return;for(const m of requests){const c=card();el('h3',m.kind==='invite'?'Приглашение в альянс':'Заявка на вступление',c);el('p',`[${m.tag}] ${m.name}`,c);link(el('strong',m.kind==='invite'?m.sender:m.nick,c),m.kind==='invite'?m.sender:m.nick);timeLine(c,m.created_at);const a=row(c);for(const [accept,label] of [[true,'Принять'],[false,'Отклонить']])btn(label,a,async()=>{if(a.dataset.busy)return;a.dataset.busy='1';try{await community('respond',{alliance_id:m.alliance_id,nick:m.nick,kind:m.kind,accept});if(alive(g,t)){show('notifications');void refreshSummary();}}catch(e){fail(e,g,t)}finally{delete a.dataset.busy}});}
  for(const m of dialogsList.filter(m=>Number(m.unread)>0)){const c=card();link(el('strong',m.peer,c),m.peer);el('p',`Новых сообщений: ${m.unread}`,c);btn('Открыть диалог',c,()=>show('thread',m.peer));}
  for(const e of events){const c=card();if(!e.read_at)c.classList.add('social-new');el('p',e.label,c);timeLine(c,e.created_at);}if(!requests.length&&!events.length&&!dialogsList.some(m=>Number(m.unread)>0))el('p','Нет уведомлений.',body);if(events.some(e=>!e.read_at)&&!document.hidden){await call('events_read',{through:Math.max(...events.map(e=>Number(e.id)))});if(alive(g,t))await refreshSummary();}}
@@ -58,5 +61,53 @@
  async function refreshThread(force=false){const st=threadState;if(!st||st.loading||!alive(st.g,st.t))return;st.loading=true;try{const rows=await call('thread',{nick:st.nick});if(threadState!==st||!alive(st.g,st.t))return;const merged=new Map(st.rows.map(m=>[m.id,m]));for(const m of rows)merged.set(m.id,m);st.rows=[...merged.values()].sort((a,b)=>a.id-b.id);if(st.rows.length>600)st.rows=st.rows.slice(-600);st.older.hidden=st.rows.length<60;paintMessages(st,force);if(rows.length&&!document.hidden){await call('read',{nick:st.nick,through:rows[rows.length-1].id});if(alive(st.g,st.t))await refreshSummary();}}catch(e){fail(e,st.g,st.t)}finally{st.loading=false}}
  async function loadOlder(){const st=threadState;if(!st||st.olderLoading||!st.rows.length)return;st.olderLoading=true;try{const rows=await call('thread',{nick:st.nick,before:st.rows[0].id});if(threadState!==st||!alive(st.g,st.t))return;st.rows=[...rows,...st.rows];st.older.hidden=rows.length<60;paintMessages(st,true,true);}catch(e){fail(e,st.g,st.t)}finally{st.olderLoading=false}}
  async function reports(g,t){btn('← Диалоги',body,()=>show('dialogs'));const rows=await call('reports');if(!alive(g,t))return;if(!rows.length)el('p','Нет открытых жалоб.',body);for(const m of rows){const c=card();link(el('strong',m.sender,c),m.sender);el('p',m.body,c);link(el('p','Жалоба от '+m.reporter,c),m.reporter);el('p',m.reason,c);timeLine(c,m.created_at);btn('Закрыть жалобу',c,async()=>{try{await call('close_report',{id:m.message_id});if(alive(g,t))show('reports');}catch(e){fail(e,g,t)}});}}
+
+ async function inviteControl(slot,m,g,t){
+  try{
+   const check=await playersCall('invite_status',{nick:m.nick});
+   if(!alive(g,t)||!slot.isConnected||!check.eligible)return;
+   const b=btn(check.pending?'Приглашение отправлено':'Пригласить в альянс',slot,async()=>{
+    if(b.disabled||!alive(g,t))return;
+    if(!confirm('Пригласить '+m.nick+' в ваш альянс?'))return;
+    b.disabled=true;
+    try{await community('invite',{nick:m.nick});if(alive(g,t)){b.textContent='Приглашение отправлено';setStatus('Приглашение отправлено');void refreshSummary().catch(()=>{});}}
+    catch(e){if(alive(g,t))b.disabled=false;fail(e,g,t);}
+   });b.className='social-invite';b.disabled=check.pending===true;
+  }catch(e){if(alive(g,t))setStatus('Не удалось проверить возможность приглашения: '+e.message,true);}
+ }
+ async function playersDirectory(g,t){
+  const f=el('form',undefined,body);f.className='social-search';
+  const q=el('input',undefined,f);q.type='search';q.placeholder='Поиск по никнейму…';q.maxLength=24;q.value=directoryQuery;q.setAttribute('aria-label','Поиск игроков');
+  el('button','Найти',f).type='submit';
+  const count=el('p','Загрузка игроков…',body);count.className='social-directory-count';count.setAttribute('role','status');
+  const list=el('div',undefined,body);list.className='social-directory-list';
+  const navigation=row();navigation.classList.add('social-directory-pages');
+  const prev=btn('← Назад',navigation,()=>load(directoryPage-1));const page=el('span','',navigation);const next=btn('Далее →',navigation,()=>load(directoryPage+1));
+  let seq=0,timer;
+  async function load(p=0){
+   if(!alive(g,t))return;const id=++seq;const search=q.value.trim();prev.disabled=next.disabled=true;count.textContent='Загрузка игроков…';setStatus();
+   try{
+    const result=await playersCall('list',{q:search,page:Math.max(0,p)});
+    if(!alive(g,t)||id!==seq)return;
+    directoryQuery=search;directoryPage=result.page;const total=Number(result.total)||0;const pages=Math.max(1,Math.ceil(total/40));
+    if(directoryPage>=pages){await load(pages-1);return;}
+    count.textContent=(search?'Найдено: ':'Всего игроков: ')+total;list.replaceChildren();
+    if(!result.rows.length)el('p','Игроки не найдены.',list);
+    for(const m of result.rows){
+     const c=card(list);c.classList.add('social-directory-item');
+     const emblem=el('span',m.creator?'♛':m.president?'♛':m.rank===5?'♜':m.rank===4?'♜':(m.nick[0]||'♙').toUpperCase(),c);
+     emblem.className='social-directory-emblem'+(m.creator?' founder':m.president?' president':'');emblem.setAttribute('aria-hidden','true');
+     const info=el('div',undefined,c);info.className='social-directory-info';
+     const nick=el('button',(m.tag?'['+m.tag+'] ':'')+m.nick,info);nick.type='button';nick.className='social-directory-nick';nick.onclick=()=>show('profile',m.nick);
+     el('small',m.creator?'Основатель сайта':m.president?'Президент государства 128':m.rank?'Ранг R'+m.rank:'Без альянса',info);
+    }
+    page.textContent=(directoryPage+1)+' / '+pages;prev.disabled=directoryPage===0;next.disabled=directoryPage+1>=pages;
+   }catch(e){if(id===seq&&alive(g,t)){count.textContent='Не удалось загрузить список';fail(e,g,t);}}
+  }
+  f.onsubmit=e=>{e.preventDefault();clearTimeout(timer);void load(0);};
+  q.oninput=()=>{clearTimeout(timer);seq++;prev.disabled=next.disabled=true;timer=setTimeout(()=>void load(0),300);};
+  await load(directoryPage);
+ }
+
  markStructured();updateProfileButton();void resume();setInterval(poll,12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void poll()});
 })();
