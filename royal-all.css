@@ -1,0 +1,34 @@
+/* State 128 — shared royal 3D theme. Presentation only. */
+:root{--royal-ink:#e7f7ff;--royal-gold:#e5c27e;--royal-ice:#a9ddff;--royal-panel:radial-gradient(ellipse at 50% 0,#173e65 0,transparent 58%),linear-gradient(160deg,#071324,#030c1b 65%,#102b47);--royal-button:linear-gradient(180deg,#32658d,#091c34 55%,#16446d);--royal-shadow:inset 0 0 0 2px #244b6b,inset 0 0 12px #249bff66,0 2px 7px #0008}
+main{padding-bottom:18px}
+main>header .crest{font-size:0;width:94px;height:90px;margin:0 auto 8px;background:url('royal3d-crest.webp') center/contain no-repeat;filter:drop-shadow(0 0 9px #3bbcff88)}
+main>header h1,main>header h2{color:#e8f8ff;text-shadow:0 2px 4px #000,0 0 10px #43a9ff88}
+main>header small{color:#e8d0a1}
+#menu>button{background:linear-gradient(135deg,#d9f4ff,#477b9e 20%,#b7d9e8 43%,#34caff 55%,#42708c 75%,#e0f6ff);filter:drop-shadow(0 2px 3px #0006);min-height:64px}
+#menu>button:before{background:var(--royal-button);box-shadow:inset 0 0 0 1px #91c6e7,inset 0 0 13px #299bff77}
+#menu>button:focus-visible:before,#menu>button:hover:before{background:linear-gradient(#147ed1,#062d69 50%,#0477c9)}
+main>section#content,#profileDialog#profileDialog,#communityConfirm#communityConfirm,.cm-image-dialog{position:relative;background:var(--royal-panel);border:1px solid #78d6ff;border-radius:20px;box-shadow:0 0 0 2px #18528c,0 0 18px #25aaff77,inset 0 0 22px #2374b944;color:var(--royal-ink)}
+main>section#content{padding:24px 12px 14px;margin-top:22px;scroll-margin-top:24px;min-width:0}
+main>section#content:before{content:'';position:absolute;top:-21px;left:50%;transform:translateX(-50%);width:74px;height:70px;background:url('royal3d-crest.webp') center/contain no-repeat;filter:drop-shadow(0 0 8px #3bbcff);pointer-events:none;z-index:1}
+#content>#back{margin-top:24px}
+#sectionTitle,#profileModalTitle{font-size:clamp(20px,5.5vw,32px);color:var(--royal-ink);text-shadow:0 0 9px #37baff,0 2px 3px #001324;text-align:center;padding:8px 0 12px;border-bottom:1px solid #5cc5f1}
+#content article,#content #editor,#content #entries>form,#communityPanel .cm-card,#communityPanel .cm-hero,#profileDialog .cm-profile-ranks{min-width:0;background:linear-gradient(145deg,#102d4c,#061527 72%);border:1px solid #6ac9ff;border-radius:12px;box-shadow:inset 0 0 13px #299bff33,0 0 6px #239bff44;padding:12px;overflow-wrap:anywhere}
+#content article h3,#editor h3,#communityPanel .cm-card h3{color:#e7faff;text-shadow:0 0 6px #39aaff;margin:4px 0 12px}
+#content article img{border:1px solid #91c6e7;box-shadow:0 0 8px #299bff55}
+#content button,#profileDialog#profileDialog button,#communityPanel button,#communityConfirm button,.cm-image-dialog button{background:var(--royal-button);border:1px solid #c0e8ff;border-radius:8px;box-shadow:var(--royal-shadow);color:#f1faff;text-shadow:0 1px 3px #00101e;min-height:38px;max-width:100%;overflow-wrap:anywhere}
+#content button[type=submit],#profileDialog button[type=submit],#communityPanel button[type=submit]{border-color:var(--royal-gold);box-shadow:inset 0 0 0 2px #8e6533,inset 0 0 10px #3eaaff66,0 0 6px #279dff77}
+#content button:focus-visible,#profileDialog button:focus-visible,#communityPanel button:focus-visible,#menu>button:focus-visible{outline:2px solid #f8d782;outline-offset:2px}
+button:disabled{opacity:.55}
+#content input:not([type=checkbox]),#content textarea,#content select,#profileDialog input:not([type=checkbox]),#profileDialog textarea,#profileDialog select,#communityPanel input:not([type=checkbox]),#communityPanel textarea,#communityPanel select{background:linear-gradient(145deg,#182f4b,#081728);border:1px solid #9dc9ed;border-radius:8px;box-shadow:inset 0 0 8px #75b5ed33;color:#fff;min-width:0;max-width:100%;font-size:16px}
+#content input[type=checkbox],#profileDialog input[type=checkbox],#communityPanel input[type=checkbox]{width:auto;display:inline-block;accent-color:#70caff}
+#content label,#profileDialog label,#communityPanel label{color:#cdeaff;font-weight:500;overflow-wrap:anywhere}
+#profileDialog#profileDialog{padding:18px;max-height:85dvh;overflow:auto}
+#profileDialog header:before{content:'';display:block;width:60px;height:58px;margin:0 auto 6px;background:url('royal3d-crest.webp') center/contain no-repeat;filter:drop-shadow(0 0 6px #35aaff)}
+#profileDialog#profileDialog .avatar{border:3px double #e5c27e;box-shadow:0 0 9px #46bfff;border-radius:12px}
+#profileButton{border:2px solid #c6a463;box-shadow:0 0 9px #419bff66,inset 0 0 0 1px #61502f}
+main>footer,main:has(#communityPanel.cm-chat-view:not([hidden])) footer{position:relative;border:1px solid #c6a463;border-radius:12px;padding:12px 6px;background:linear-gradient(#162f49,#081625);color:#e9d39b;text-shadow:0 1px 2px #000;box-shadow:0 0 9px #419bff66,inset 0 0 0 2px #61502f;margin:18px 0 12px}
+main>footer:before{content:'';display:block;height:clamp(76px,24vw,180px);margin:-11px -5px 10px;background:url('royal3d-castle.webp') center/cover no-repeat;border-radius:11px 11px 0 0;pointer-events:none}
+/* The castle appears once, in the shared footer. */
+#communityPanel.cm-chat-view::after{display:none}
+@media(max-width:360px){main>section#content{padding-left:9px;padding-right:9px}#content article,#content #editor,#profileDialog .cm-profile-ranks{padding:9px}#profileDialog#profileDialog{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
