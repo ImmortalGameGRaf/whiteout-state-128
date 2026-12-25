@@ -58,7 +58,7 @@ function profile(p){
  if(account.avatar&&/^data:image\/jpeg;base64,/.test(account.avatar)){const im=el('img',undefined,p);im.src=account.avatar;im.className='avatar'}
  const av=field(p,'Аватар','file');btn('Сохранить аватар',p,async()=>{try{if(!av.files[0])return;const image=await photo(av.files[0]);await rpc('avatar',{session_token:token,image});account.avatar=image;render()}catch(e){notice(e.message)}});
  const f=el('form',undefined,p),old=field(f,'Текущий пароль','password'),next=field(f,'Новый пароль','password');old.required=next.required=true;next.minLength=6;el('button','Сменить пароль',f).type='submit';f.onsubmit=async e=>{e.preventDefault();try{await rpc('password',{session_token:token,old_password:old.value,new_password:next.value});account=null;token='';admin=false;notice('Пароль изменён. Войдите снова.');render()}catch(e){notice(e.message)}finally{old.value=next.value=''}};
- if(admin)btn('Панель управления',p,()=>open('admin'));
+ if(admin&&account.role!=='creator')btn('Панель управления',p,()=>open('admin'));
  if(account.role==='creator'){const n=field(p,'Ник игрока','text');for(const [label,role] of [['Назначить администратором','admin'],['Снять администратора','player']])btn(label,p,async()=>{try{await rpc('role',{session_token:token,nickname:n.value.trim(),new_role:role});notice('Роль изменена')}catch(e){notice(e.message)}})}
  btn('Выйти',p,async()=>{const t=token;account=null;token='';admin=false;render();try{await rpc('logout',{session_token:t});notice('Выход выполнен')}catch(e){notice('Локальный выход выполнен')}})
 }
