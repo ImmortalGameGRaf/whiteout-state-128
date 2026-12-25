@@ -29,8 +29,31 @@ function updateProfileButton(){
  }else reset();
 }
 const rpc=(name,body)=>api('/rest/v1/rpc/state128_'+name,'POST',body);
+let passwordResetChallenge='';
+async function completePasswordReset(challenge,newPassword){
+ const r=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/state128_complete_password_reset',{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:JSON.stringify({reset_token:challenge,new_password:newPassword}),cache:'no-store'});
+ let j;try{j=await r.json()}catch{throw Error('Ошибка сервера '+r.status)}
+ if(!r.ok||j!==true)throw Error(j?.code==='P0001'?j.message:'Ошибка сервера '+r.status);
+}
+function resetPasswordForm(p){
+ el('h3','Установите собственный пароль',p);
+ el('p','Временный пароль не даёт доступа к аккаунту. Придумайте новый пароль, затем войдите с ним.',p);
+ const f=el('form',undefined,p), next=field(f,'Новый пароль','password'), again=field(f,'Повторите пароль','password');
+ for(const i of [next,again]){i.required=true;i.minLength=6;i.maxLength=64;i.autocomplete='new-password';}
+ const submit=el('button','Установить пароль',f);submit.type='submit';
+ const cancel=btn('Вернуться ко входу',p,()=>{passwordResetChallenge='';render();});
+ f.onsubmit=async e=>{e.preventDefault();if(!passwordResetChallenge||submit.disabled)return;
+  if(next.value!==again.value){notice('Пароли не совпадают');return;}
+  if(new TextEncoder().encode(next.value).length>72){notice('Пароль должен занимать не более 72 байт');return;}
+  const challenge=passwordResetChallenge;submit.disabled=cancel.disabled=true;
+  try{await completePasswordReset(challenge,next.value);if(passwordResetChallenge===challenge){passwordResetChallenge='';render();notice('Пароль изменён. Войдите снова.');}}
+  catch(err){if(passwordResetChallenge===challenge){notice(err.message);}}
+  finally{next.value=again.value='';submit.disabled=cancel.disabled=false;}
+ };
+}
 function profile(p){
- if(!account){let register=false;const f=el('form',undefined,p),nick=field(f,'Ник','text'),pass=field(f,'Пароль','password');nick.required=true;nick.maxLength=24;pass.required=true;pass.minLength=6;pass.maxLength=64;const submit=el('button','Войти',f);submit.type='submit';const toggle=btn('Регистрация',p,()=>{register=!register;submit.textContent=register?'Зарегистрироваться':'Войти';toggle.textContent=register?'Уже есть аккаунт':'Регистрация'});if(!online){submit.disabled=true;el('p','Подключите Supabase для входа.',p)}f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const r=await rpc(register?'register':'login',{nickname:nick.value.trim(),password:pass.value});if(!r)throw Error('Вход или регистрация не выполнены');account=r;token=r.token;admin=['creator','admin'].includes(r.role);notice('Вход выполнен');render()}catch(e){notice(e.message)}finally{pass.value='';submit.disabled=!online}};return}
+ if(passwordResetChallenge){resetPasswordForm(p);return;}
+ if(!account){let register=false;const f=el('form',undefined,p),nick=field(f,'Ник','text'),pass=field(f,'Пароль','password');nick.required=true;nick.maxLength=24;pass.required=true;pass.minLength=6;pass.maxLength=64;const submit=el('button','Войти',f);submit.type='submit';const toggle=btn('Регистрация',p,()=>{register=!register;submit.textContent=register?'Зарегистрироваться':'Войти';toggle.textContent=register?'Уже есть аккаунт':'Регистрация'});if(!online){submit.disabled=true;el('p','Подключите Supabase для входа.',p)}f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const r=await rpc(register?'register':'login',{nickname:nick.value.trim(),password:pass.value});if(!r)throw Error('Вход или регистрация не выполнены');if(r.must_change_password===true){if(typeof r.reset_token!=='string'||!(/^[a-f0-9]{64}$/).test(r.reset_token))throw Error('Не удалось начать смену пароля');passwordResetChallenge=r.reset_token;account=null;token='';admin=false;render();notice('Установите новый пароль');return;}if(typeof r.token!=='string'||!(/^[a-f0-9]{64}$/).test(r.token))throw Error('Не удалось получить сессию');account=r;token=r.token;admin=['creator','admin'].includes(r.role);notice('Вход выполнен');render()}catch(e){notice(e.message)}finally{pass.value='';submit.disabled=!online}};return}
  el('h3',account.nick,p);el('p',({creator:'Создатель',admin:'Администратор',player:'Игрок'})[account.role],p);
  if(account.avatar&&/^data:image\/jpeg;base64,/.test(account.avatar)){const im=el('img',undefined,p);im.src=account.avatar;im.className='avatar'}
  const av=field(p,'Аватар','file');btn('Сохранить аватар',p,async()=>{try{if(!av.files[0])return;const image=await photo(av.files[0]);await rpc('avatar',{session_token:token,image});account.avatar=image;render()}catch(e){notice(e.message)}});
